@@ -27,7 +27,8 @@ and no check stops the private details from coming back.
 
 1. Add the résumé's source to the repository as one HTML file and one CSS file under `source/`.
    The source is a copy of the owner's current local source for this résumé with the header
-   changed as described below. Nothing else in the text changes.
+   changed as described below, and with one correction in the body (item 8). Nothing else in the
+   text changes.
 2. The header keeps the name and the role line and has one contact line, exactly:
    `Nairobi, Kenya · iam-amos.io · linkedin.com/in/amos-bunde · github.com/AmosBunde · ORCID 0009-0003-3419-5715`.
    The email address, the phone number and the relocation wording are removed. The ORCID entry
@@ -43,11 +44,14 @@ and no check stops the private details from coming back.
 6. `README.md` keeps its link to the PDF and gains one line that says how to rebuild it.
 7. Acceptance tests in `tests/acceptance/` that hold the criteria below, run by
    `ci/test-acceptance.sh`.
+8. The role title under Aga Khan University reads as the employer's records have it:
+   "Manager, Data Infrastructure, AIOps and Cloud Engineering". The dates of that role stay "Sep 2022 – Oct 2026".
+   This is the only change in the body besides the clinical item of item 3.
 
 ## Non-goals
 
-- No change to any fact, figure, date, title or claim outside the header. No claim is added and
-  none is reworded.
+- No change to any fact, figure, date, title or claim outside the header, other than the one role
+  title in scope item 8. No claim is added and none is reworded.
 - No rewriting of git history. The earlier PDF stays reachable in history; see "Known limits".
 - No change to the PDF's file name or location, and no second résumé.
 - No rendering in continuous integration. The PDF is rendered on the owner's machine and committed;
@@ -59,6 +63,11 @@ and no check stops the private details from coming back.
 
 - A1. The owner's local source for this résumé is the authority for every fact outside the header.
   It already carries the outcome-level clinical bullet.
+- A7. The owner confirmed on 2026-12-24 that the employer's records give the Aga Khan University
+  role as "Manager, Data Infrastructure, AIOps and Cloud Engineering", from September 2022 to October
+  2026. The local source and the reference PDF give the title with one more term in the list
+  ("Manager, Data Infrastructure, AIOps, MLOps and Cloud Engineering"). The records are the
+  authority, because a background check compares the résumé with them.
 - A2. "Only iam-amos.io, LinkedIn and GitHub as contact routes" (issue #1) rules out the email
   address and the phone number. It does not rule out the ORCID entry, which is a public research
   identifier and not a way to reach the owner; the owner has confirmed it stays, with the same text
@@ -98,6 +107,26 @@ and no check stops the private details from coming back.
   as private. The checks look for it only where it is immediately followed by `@` or `%40`, which
   is how it would appear as part of an address (`03-trd.md`, section 4.3). The whole address and
   the part after `@` are searched for as they are.
+- **Role title.** The Aga Khan University title is corrected to the employer's records (A7). The
+  owner's local source and every earlier PDF in history still carry the longer title; the local
+  source is the owner's to update.
+- **Minor review findings left as they are.** A review of this change at commit `d6df316` approved
+  it with minor findings. Two are taken up here (the build script's "no renderer found" message,
+  AC-18; the branch-history point is already recorded above). The rest stay as known limits:
+  - the build script's "`pdfinfo` not installed" path (warn and continue) has no test;
+  - the byte search also reads a `qpdf` expansion when `qpdf` happens to be installed, which is not
+    a listed dependency, so AC-5 and AC-6 can search a larger text on some machines than in the
+    workflow;
+  - AC-12 checks network loads through HTML attributes only; `source/resume.css` is not checked for
+    `@import`, `@font-face` or remote `url(...)` values (it has none today);
+  - AC-3 searches the PDF text without joining lines, so a two-word phrase split across a line
+    break would not be matched (`relocat` and `seeking` are single words and are caught);
+  - the non-goal "No change to `ci/` or `.github/`" holds from the second commit on: the first
+    commit of this branch is the one that adds those files, and the workflow does not run on a
+    direct push to `main`;
+  - the workflow's actions are referenced by tag and pytest is not pinned to a version;
+  - the page break falls between the sub-heading "Leadership and platform" and its bullets, as it
+    did in the reference PDF; fixing it needs a CSS rule this change does not allow.
 - **Outcome sentence.** Issue #1 quotes the outcome sentence with a closing clause about escalating
   residual risk through clinical governance. The local source has the sentence without that clause
   and joins it to a second clause about a release gate. This change keeps the local source's
@@ -180,13 +209,15 @@ follows it directly. The part before `@` alone is not a form.
   stylesheet link, to `resume.css`; and no element loads a resource over the network (no `src`
   attribute, and no `<link>` whose `href` begins with `http`). Test: text search on both files and
   a parse of the HTML. The removed clinical wording is kept out of the source by AC-4.
-- **AC-13. Nothing outside the header was added or reworded.** Every text block of the source that
-  lies outside `<header>`, other than the outcome block of AC-11, is, once normalised, a substring
-  of the normalised body text of the reference PDF (`03-trd.md`, section 4.4). Together with AC-4
-  (a) this means the reference PDF's body and the source's body differ in exactly one place, the
-  clinical item, and AC-11 fixes what stands there now. Test: `git show <commit>:<PDF>` into a
-  temporary file, run `pdftotext`, compare; a failure gives the index of the block in the source
-  and its length, not its text. Skipped when the reference PDF is absent.
+- **AC-13. Nothing outside the header was added or reworded, with two stated exceptions.** Every
+  text block of the source that lies outside `<header>`, other than the outcome block of AC-11 and
+  the role title block of AC-19, is, once normalised, a substring of the normalised body text of
+  the reference PDF (`03-trd.md`, section 4.4). Exactly those two blocks are exempt, and each must
+  exist exactly once. Together with AC-4 (a) this means the reference PDF's body and the source's
+  body differ in exactly two places, the clinical item and the role title, and AC-11 and AC-19 fix
+  what stands there now. Test: `git show <commit>:<PDF>` into a temporary file, run `pdftotext`,
+  compare; a failure gives the index of the block in the source and its length, not its text.
+  Skipped when the reference PDF is absent.
 - **AC-14. The PDF holds nothing the source does not.** The multiset of characters of the
   normalised PDF text equals the multiset of characters of the normalised source text blocks joined
   together. Test: compare the two character counts and report any difference. Together with AC-9
@@ -204,12 +235,26 @@ follows it directly. The part before `@` alone is not a form.
   `seeking`, and contains no derived address form or derived phone form. The link to the PDF does
   not conflict with this: the part before `@` counts only with `@` or `%40` directly after it.
   Test: line and text search.
-- **AC-18. The build script is present and uses the agreed renderer.** `scripts/build-pdf.sh`
-  is tracked with the executable bit set (git mode `100755`), and its text contains
-  `chrome-headless-shell`, `--headless`, `--no-pdf-header-footer` and `--print-to-pdf`, and names
-  both the source HTML file and the PDF. It does not match the email pattern or a phone pattern and contains no derived
-  address form or derived phone form; naming the source file and the PDF does not conflict with
-  this, because the part before `@` counts only with `@` or `%40` directly after it. Test:
-  `git ls-files -s` for the mode and a text search. Rendering itself is verified by hand
-  (see `06-implementation-plan.md`, task 6), because the renderer is not installed in continuous
-  integration.
+- **AC-18. The build script is present, uses the agreed renderer, and says where it looked.**
+  `scripts/build-pdf.sh` is tracked with the executable bit set (git mode `100755`), and its text
+  contains `chrome-headless-shell`, `--headless`, `--no-pdf-header-footer` and `--print-to-pdf`,
+  and names both the source HTML file and the PDF. It does not match the email pattern or a phone
+  pattern and contains no derived address form or derived phone form; naming the source file and
+  the PDF does not conflict with this, because the part before `@` counts only with `@` or `%40`
+  directly after it. When no renderer is found the script exits with status 1, leaves the PDF's
+  bytes unchanged, and its output names `CHROME_HEADLESS_SHELL` and every path it looked at: (a)
+  with `CHROME_HEADLESS_SHELL` set to a path that does not exist, the output contains that path;
+  (b) with `CHROME_HEADLESS_SHELL` unset and `HOME` set to an empty directory, the output contains
+  `<that directory>/.cache/puppeteer/chrome-headless-shell`. Test: `git ls-files -s` for the mode,
+  a text search, and two runs of the script in a scratch copy of the layout, one for (a) and one
+  for (b), each checking the exit status, the output and the PDF's bytes. A real render is verified
+  by hand (see `06-implementation-plan.md`, task 6), because the renderer is not installed in
+  continuous integration.
+- **AC-19. The Aga Khan University role carries the recorded title.** In the source, exactly one
+  `div.job` has an organisation (`.jh > .org`) reading "Aga Khan University". Its title
+  (`.jt > .title`) is exactly "Manager, Data Infrastructure, AIOps and Cloud Engineering", and its
+  dates (`.jh > .when`) are exactly "Sep 2022 – Oct 2026". Exactly one text block of the source
+  equals that title. The normalised title is a substring of the normalised PDF text. The
+  normalised earlier title, "Manager, Data Infrastructure, AIOps, MLOps and Cloud Engineering", occurs
+  neither in the normalised PDF text nor in the normalised text of the source HTML. Test: parse the
+  source, compare the three fields, count the blocks, search both texts.

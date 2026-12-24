@@ -56,6 +56,9 @@ job-seeking line.
 | Group heading | `.sub` | text | no |
 | Bullet | `ul > li` | text | at least one |
 
+Fixed values for the job whose organisation is "Aga Khan University" (AC-19): title
+"Manager, Data Infrastructure, AIOps and Cloud Engineering", dates "Sep 2022 – Oct 2026".
+
 ### 1.4 Stylesheet (`source/resume.css`)
 
 One file. Holds the `@page` rule (A4, margins 10 mm, 12 mm, 9 mm), four colour variables on

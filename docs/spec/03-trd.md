@@ -25,7 +25,7 @@
 | `source/resume.css` | new | All styling, including the `@page` rule |
 | `scripts/build-pdf.sh` | new, mode 100755 | Renders the PDF from the source |
 | `README.md` | edited | Link kept, one rebuild line added |
-| `tests/acceptance/` | new | pytest tests for AC-1 to AC-18 |
+| `tests/acceptance/` | new | pytest tests for AC-1 to AC-19 |
 
 ## 3. Interfaces
 
@@ -61,6 +61,13 @@
   move is atomic) and removed on any exit by a `trap`.
 - After rendering, when `pdfinfo` is on the `PATH`: fail unless the page count is 1 or 2 and every
   page is within 1 pt of 595.28 x 841.89 pt. When `pdfinfo` is absent: print a warning and continue.
+- When no renderer is found (the named path, or the lookup's result, is empty or not an
+  executable file), the script writes to standard error a message that holds: every path it looked
+  at, and how to set `CHROME_HEADLESS_SHELL`. "Every path it looked at" means the value of
+  `CHROME_HEADLESS_SHELL` when it is set, and otherwise the lookup pattern with the home directory
+  expanded, that is
+  `$HOME/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell`
+  with `$HOME` replaced by its value. The paths are printed as they are, one per line.
 - Exit status: 0 on success; 1 when the renderer is not found, the render fails, the output is
   empty, or the page check fails. On any failure the existing PDF is left as it was.
 - Output on success: one line with the PDF's path, page count and page size.
@@ -138,13 +145,19 @@ from it. The item is found by difference:
 1. Reference body: the reference PDF text from the first line after the reference header lines
    (section 4.3, step 2) to the end, normalised (section 4.1).
 2. Unchanged blocks: every text block of the source outside `<header>`, normalised, except the
-   outcome block (the one block that begins "Identified and resolved a critical clinical").
+   outcome block (the one block that begins "Identified and resolved a critical clinical") and the
+   role title block of AC-19 (the one block equal to
+   "Manager, Data Infrastructure, AIOps and Cloud Engineering"). In place of the role title block,
+   the normalised earlier title, "Manager, Data Infrastructure, AIOps, MLOps and Cloud Engineering", is
+   added to the set, so that the place where the title stood in the reference body is covered. The
+   earlier title is public and not sensitive; it is the only fixed string in the set.
 3. Coverage: for each unchanged block, mark every occurrence of it in the reference body as
    covered. Occurrences are found with plain substring search, all of them, overlapping ones
    included. The order of blocks does not matter; `pdftotext` does not keep the source's order in
    the two-column skills list, so an in-order walk must not be used.
 4. Residual segments: the maximal runs of characters in the reference body that are not covered.
-   Exactly one is expected. With the current files there is one, 209 characters long.
+   Exactly one is expected. With the current files there is one, 209 characters long. (Without the
+   earlier title in the set there would be a second, 57 characters long, where the title stood.)
 5. Removed part: the residual segment with its longest common suffix with the normalised outcome
    block cut off. The old and the new item end with the same clause, which is public and stays;
    with the current files the common suffix is 77 characters and the removed part 132.

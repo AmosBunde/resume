@@ -69,9 +69,12 @@ Courses and certifications; a Languages line. Section headings are 8.4 pt capita
 letter spacing in the accent colour over a thin rule. Blocks marked `.keep` do not break across
 pages.
 
-The one content point to verify in the body: under Aga Khan University, the last bullet of "Model
-evaluation and investigation" begins "Identified and resolved a critical clinical AI safety defect
-and strengthened release controls" and says nothing about how the defect arose.
+Two content points to verify in the body, both under Aga Khan University. The role title reads
+"Manager, Data Infrastructure, AIOps and Cloud Engineering", beside the dates "Sep 2022 – Oct 2026";
+it is shorter than the title it replaces, so the line still fits and the layout does not move. The
+last bullet of "Model evaluation and investigation" begins "Identified and resolved a critical
+clinical AI safety defect and strengthened release controls" and says nothing about how the defect
+arose.
 
 ## 4. States
 

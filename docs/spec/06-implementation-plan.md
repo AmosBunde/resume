@@ -112,26 +112,70 @@ because the fixed file name shares a prefix with a derived form.
 
 Satisfies: AC-1, AC-5, AC-12, AC-17, AC-18.
 
+## Task 11. Tests for the role title and the "no renderer found" message `[test]`
+
+- Add the test for AC-19: the Aga Khan University job's title and dates, one block equal to the
+  title, the title in the PDF text, the earlier title in neither the PDF text nor the source HTML.
+- Update the AC-13 test: exempt exactly two blocks, the outcome block and the role title block,
+  and require each to exist once.
+- Update the derivation helper for AC-4 (`03-trd.md`, section 4.4, step 2): leave the role title
+  block out of the unchanged blocks and add the normalised earlier title to the set; still expect
+  exactly one residual segment.
+- Extend the "no renderer found" test for AC-18 to two runs: with `CHROME_HEADLESS_SHELL` set to a
+  path that does not exist, the output contains that path; with it unset and `HOME` set to an
+  empty directory, the output contains `<that directory>/.cache/puppeteer/chrome-headless-shell`.
+  Both runs exit 1 and leave the PDF's bytes unchanged.
+
+Expected state after this task: AC-19, the AC-13 count, and both AC-18 runs fail until tasks 12 and
+13 land.
+
+Satisfies: AC-4, AC-13, AC-18, AC-19.
+
+## Task 12. Correct the role title and render again `[impl]`
+
+In `source/Amos_Bunde_Resume_ReciprocalResearch_ResearchScientist.html`, change the title of the
+Aga Khan University job to "Manager, Data Infrastructure, AIOps and Cloud Engineering". Change nothing
+else: not the dates, not the note under the title, not the CSS. Run `scripts/build-pdf.sh` and
+commit the source and the PDF together. Read page 1 to confirm the title line and the place beside
+it still sit on one row.
+
+Satisfies: AC-9, AC-13, AC-14, AC-19.
+
+## Task 13. Print the paths looked at when no renderer is found `[impl]`
+
+In `scripts/build-pdf.sh`, make the "not found" message follow `03-trd.md`, section 3.3: the value
+of `CHROME_HEADLESS_SHELL` when it is set, otherwise the cache pattern with the home directory
+expanded, and how to set the variable. No other behaviour changes.
+
+Satisfies: AC-18.
+
+## Task 14. Run every gate again
+
+As task 8, after tasks 11 to 13.
+
+Satisfies: AC-1 to AC-19 (confirmation).
+
 ## Coverage
 
 | Criterion | Tasks |
 | --- | --- |
-| AC-1 to AC-5 | 1, 5, 8, 9, 10 (AC-1 and AC-5) |
+| AC-1 to AC-5 | 1, 5, 8, 9, 10 (AC-1 and AC-5), 11 (AC-4), 14 |
 | AC-6 | 1, 5, 8 |
 | AC-7, AC-8 | 2, 5, 6, 8 |
-| AC-9 | 2, 5, 8 |
+| AC-9 | 2, 5, 8, 12, 14 |
 | AC-10 | 2, 3, 8 |
 | AC-11 | 2, 5, 8, 9 |
 | AC-12 | 2, 3, 8, 9, 10 |
-| AC-13 | 2, 3, 8, 9 |
-| AC-14 | 2, 5, 8 |
+| AC-13 | 2, 3, 8, 9, 11, 12, 14 |
+| AC-14 | 2, 5, 8, 12, 14 |
 | AC-15 | 2, 5, 8 |
 | AC-16 | 2, 7, 8 |
 | AC-17 | 2, 7, 8, 9, 10 |
-| AC-18 | 2, 4, 6, 8, 9, 10 |
+| AC-18 | 2, 4, 6, 8, 9, 10, 11, 13, 14 |
+| AC-19 | 11, 12, 14 |
 
 ## Outside this plan
 
 - Removing earlier revisions of the PDF from git history. Owner decision; see `01-prd.md`.
-- Updating the owner's local copy of the source to match the repository's header. The repository's
+- Updating the owner's local copy of the source to match the repository's header and role title. The repository's
   source becomes the one to edit from here on.

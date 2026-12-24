@@ -41,8 +41,10 @@ Failure paths:
 
 Failure paths:
 
-- **No renderer found** (step 3). The script prints which paths it looked at and how to set
-  `CHROME_HEADLESS_SHELL`, and exits with status 1. The existing PDF is not touched.
+- **No renderer found** (step 3). The script prints which paths it looked at (the value of
+  `CHROME_HEADLESS_SHELL` when it is set, otherwise the cache pattern with the home directory
+  expanded) and how to set `CHROME_HEADLESS_SHELL`, and exits with status 1. The existing PDF is
+  not touched. AC-18 checks both cases.
 - **The renderer fails or writes no file** (step 4). The script prints the renderer's output,
   removes the temporary file if there is one, and exits with status 1. The existing PDF is not
   touched.
@@ -67,7 +69,7 @@ Failure paths:
    `ci/test-acceptance.sh`.
 3. `ci/test-acceptance.sh` runs `uv run --with pytest pytest -q tests/acceptance`.
 4. The tests read the committed PDF, the source, `README.md` and `scripts/build-pdf.sh`, and check
-   AC-1 to AC-18.
+   AC-1 to AC-19.
 5. All tests pass and the workflow is green.
 
 Failure paths:
