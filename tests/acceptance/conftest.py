@@ -71,5 +71,8 @@ def reference(tmp_path_factory) -> Reference:
     squeezed = re.sub(r"[ -]", "", phones[0])
     phone_forms = tuple(dict.fromkeys([squeezed, squeezed.lstrip("+"), squeezed[-9:]]))
 
-    return Reference(body=body, address_forms=(address, local, domain), phone_forms=phone_forms)
+    # TRD 4.3 step 3: the part before "@" is searched only bound to the sign after it ("@" or
+    # "%40"), never on its own, because the fixed file name shares a prefix with it.
+    address_forms = (address, domain, local + "@", local + "%40")
+    return Reference(body=body, address_forms=address_forms, phone_forms=phone_forms)
 

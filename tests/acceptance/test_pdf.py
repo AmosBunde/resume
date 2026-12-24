@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import pytest
 
 from acceptance_support import (
+    ADDRESS_FORM_KINDS,
     ALLOWED_HOSTS,
     HEADER_LINKS,
     OUTCOME_BLOCK,
@@ -87,7 +88,8 @@ def test_ac05_ac01_derived_forms_absent_from_pdf_bytes_and_text(reference):
     problems: list[str] = []
 
     def check(ref):
-        banned = [(f, f"derived address form #{k + 1}") for k, f in enumerate(ref.address_forms)]
+        banned = [(f, f"derived address form ({ADDRESS_FORM_KINDS[k]})")
+                  for k, f in enumerate(ref.address_forms)]
         banned += [(f, f"derived phone form #{k + 1}") for k, f in enumerate(ref.phone_forms)]
         return byte_findings(corpora, banned, "AC-5") + address_findings(ref, text, "AC-1", TEXT)
 

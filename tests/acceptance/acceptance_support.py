@@ -64,6 +64,10 @@ PHONE_PLUS_RE = re.compile(r"\+\d")
 PHONE_RUN_RE = re.compile(r"(?<!\d)\d(?:[ -]?\d){8,}")
 DERIVE_PHONE_RE = re.compile(r"\+?\d(?:[ -]?\d){8,}")
 
+# Order of Reference.address_forms (TRD 4.3 step 3), used to name a match by kind.
+ADDRESS_FORM_KINDS = ("whole address", "part after @", "bound local form with @",
+                      "bound local form with %40")
+
 RELOCATION = ["relocat"]
 JOB_SEEKING = ["open to", "seeking"]
 
@@ -212,8 +216,8 @@ def use_derived(ref: Reference, problems: list[str], ac: str, check) -> bool:
 
 def address_findings(ref: Reference, text: str, ac: str, where: str) -> list[str]:
     n = normalise(text)
-    return [f"{ac}: derived address form #{k + 1} at offset {i} in {where} (normalised)"
-            for k, form in enumerate(ref.address_forms) for i in offsets(n, form)]
+    return [f"{ac}: derived address form ({ADDRESS_FORM_KINDS[k]}) at offset {i} in {where} "
+            "(normalised)" for k, form in enumerate(ref.address_forms) for i in offsets(n, form)]
 
 
 def phone_form_findings(ref: Reference, text: str, ac: str, where: str) -> list[str]:
