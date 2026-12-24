@@ -94,7 +94,7 @@ def scratch(tmp_path: Path):
 
 
 def run_build(s: dict, *, renderer: bool = True, fake_pdf: Path | None = None,
-              status: int = 0) -> subprocess.CompletedProcess:
+              status: int = 0, renderer_path: str | None = None) -> subprocess.CompletedProcess:
     if not s["script"].is_file():
         pytest.fail("AC-18: scripts/build-pdf.sh is missing, so Flow 2 cannot run", pytrace=False)
     env = {k: v for k, v in os.environ.items() if k != "CHROME_HEADLESS_SHELL"}
@@ -103,7 +103,9 @@ def run_build(s: dict, *, renderer: bool = True, fake_pdf: Path | None = None,
     env["FAKE_STATUS"] = str(status)
     if fake_pdf is not None:
         env["FAKE_PDF"] = str(fake_pdf)
-    if renderer:
+    if renderer_path is not None:
+        env["CHROME_HEADLESS_SHELL"] = renderer_path
+    elif renderer:
         env["CHROME_HEADLESS_SHELL"] = str(s["renderer"])
     return subprocess.run(["bash", str(s["script"])], cwd=s["cwd"], env=env,
                           capture_output=True, text=True, timeout=120)
@@ -158,12 +160,32 @@ def test_ac18_flow2_build_renders_source_and_replaces_pdf(scratch):
     _report(problems, "Flow 2 success path (run from another directory)")
 
 
-def test_ac18_flow2_no_renderer_found_leaves_pdf_untouched(scratch):
+def test_ac18_no_renderer_at_the_named_path_prints_that_path(scratch):
+    # AC-18 (a): CHROME_HEADLESS_SHELL names a path that does not exist.
+    missing = str(scratch["tmp"] / "no-such-dir" / "chrome-headless-shell")
+    res = run_build(scratch, renderer_path=missing)
+    out = res.stdout + res.stderr
+    problems = ["AC-18: " + p for p in untouched_problems(scratch, res)]
+    if "CHROME_HEADLESS_SHELL" not in out:
+        problems.append("AC-18: the output does not name CHROME_HEADLESS_SHELL")
+    if missing not in out:
+        problems.append("AC-18: the output does not contain the CHROME_HEADLESS_SHELL path it "
+                        "looked at")
+    _report(problems, "AC-18 (a): no renderer at the named path")
+
+
+def test_ac18_no_renderer_in_the_cache_prints_the_cache_path(scratch):
+    # AC-18 (b): CHROME_HEADLESS_SHELL unset and HOME an empty directory.
     res = run_build(scratch, renderer=False)
-    problems = untouched_problems(scratch, res)
-    if "CHROME_HEADLESS_SHELL" not in res.stdout + res.stderr:
-        problems.append("the script did not say how to set CHROME_HEADLESS_SHELL")
-    _report(problems, "Flow 2 failure path: no renderer found")
+    out = res.stdout + res.stderr
+    expected = f"{scratch['home']}/.cache/puppeteer/chrome-headless-shell"
+    problems = ["AC-18: " + p for p in untouched_problems(scratch, res)]
+    if "CHROME_HEADLESS_SHELL" not in out:
+        problems.append("AC-18: the output does not name CHROME_HEADLESS_SHELL")
+    if expected not in out:
+        problems.append("AC-18: the output does not contain <HOME>/.cache/puppeteer/"
+                        "chrome-headless-shell with HOME expanded")
+    _report(problems, "AC-18 (b): no renderer in the Puppeteer cache")
 
 
 def test_ac18_flow2_renderer_fails_leaves_pdf_untouched(scratch):

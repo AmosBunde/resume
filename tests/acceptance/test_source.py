@@ -1,16 +1,21 @@
 """Acceptance criteria on the source and its match with the PDF: AC-4, AC-9, AC-10, AC-12 to
-AC-14. Failure messages hold only the criterion, the kind of thing found, where, and an offset,
+AC-14 and AC-19. Failure messages hold only the criterion, the kind of thing found, where, and an offset,
 index or length (TRD 4.8).
 """
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections import Counter
 
 import pytest
 
 from acceptance_support import (
+    AKU_DATES,
+    AKU_EARLIER_TITLE,
+    AKU_ORG,
+    AKU_TITLE,
     BUILD_SCRIPT,
     CONTACT_LINE,
     HEADER_LINES,
@@ -21,7 +26,9 @@ from acceptance_support import (
     SOURCE_CSS,
     SOURCE_HTML,
     WINDOW,
+    child_field,
     derived_text_findings,
+    element_tree,
     finish,
     generic_findings,
     header_text_lines,
@@ -129,12 +136,55 @@ def test_ac13_nothing_outside_the_header_was_added_or_reworded(reference):
     body_blocks = [(i, t) for i, (t, h) in enumerate(parser.blocks) if not h]
     if not body_blocks:
         problems.append("AC-13: the source has no text blocks outside <header>")
+    outcome = [i for i, t in body_blocks if t.strip().startswith(OUTCOME_BLOCK_PREFIX)]
+    title = [i for i, t in body_blocks if _collapse(t) == AKU_TITLE]
+    for name, found in (("outcome block of AC-11", outcome), ("role title block of AC-19", title)):
+        if len(found) != 1:
+            problems.append(f"AC-13: the {name} occurs {len(found)} times, expected exactly once")
+    exempt = set(outcome) | set(title)
     for i, t in body_blocks:
-        if t.strip().startswith(OUTCOME_BLOCK_PREFIX):
+        if i in exempt:
             continue
         if normalise(t) not in reference.body:
             problems.append(f"AC-13: source block #{i + 1} (length {len(t)}) is absent from the "
                             "reference body text")
+    finish(problems)
+
+
+def _collapse(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def test_ac19_aku_role_carries_the_recorded_title():
+    html_text = read_required(SOURCE_HTML)
+    problems = []
+    jobs = [el for el in element_tree(html_text).descendants()
+            if el.tag == "div" and "job" in el.classes
+            and child_field(el, "jh", "org") == [AKU_ORG]]
+    if len(jobs) != 1:
+        problems.append(f"AC-19: {len(jobs)} div.job elements have the organisation {AKU_ORG}, "
+                        "expected 1")
+    else:
+        for parent, child, want, name in (("jt", "title", AKU_TITLE, "title"),
+                                          ("jh", "when", AKU_DATES, "dates")):
+            got = child_field(jobs[0], parent, child)
+            if len(got) != 1:
+                problems.append(f"AC-19: the role has {len(got)} .{parent} > .{child} elements, "
+                                "expected 1")
+            elif got[0] != want:
+                problems.append(f"AC-19: the role's {name} is not exactly '{want}'")
+    parser = parse_source()
+    count = sum(1 for t, _ in parser.blocks if _collapse(t) == AKU_TITLE)
+    if count != 1:
+        problems.append(f"AC-19: {count} source text blocks equal the recorded title, expected 1")
+    text = pdf_text()
+    if normalise(AKU_TITLE) not in normalise(text):
+        problems.append("AC-19: the recorded title is absent from the normalised PDF text")
+    for where, haystack in (("the PDF text", text), (f"source/{SOURCE_HTML.name}", html_text)):
+        hits = offsets(normalise(haystack), normalise(AKU_EARLIER_TITLE))
+        if hits:
+            problems.append(f"AC-19: the earlier title occurs {len(hits)} time(s) in {where} "
+                            f"(normalised), first at offset {hits[0]}")
     finish(problems)
 
 

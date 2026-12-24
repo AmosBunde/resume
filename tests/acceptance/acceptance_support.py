@@ -238,8 +238,12 @@ def removed_part(ref: Reference, parser) -> tuple[str | None, str | None]:
     outcome = [t for t, h in parser.blocks if t.strip().startswith(OUTCOME_BLOCK_PREFIX)]
     if len(outcome) != 1:
         return None, f"expected 1 outcome block in the source, found {len(outcome)}"
+    # TRD 4.4 step 2: the outcome block and the role title block are exempt, and the earlier
+    # title takes the role title's place so that its position in the reference body is covered.
     unchanged = [normalise(t) for t, h in parser.blocks
-                 if not h and not t.strip().startswith(OUTCOME_BLOCK_PREFIX)]
+                 if not h and not t.strip().startswith(OUTCOME_BLOCK_PREFIX)
+                 and re.sub(r"\s+", " ", t).strip() != AKU_TITLE]
+    unchanged.append(normalise(AKU_EARLIER_TITLE))
     covered = [False] * len(body)
     for block in unchanged:
         i = body.find(block) if block else -1
@@ -434,3 +438,71 @@ def link_mismatches(actual: list[str | None], expected: list[str], ac: str) -> l
         elif actual[i] != expected[i]:
             found.append(f"{ac}: header link #{i + 1} does not target {expected[i]}")
     return found
+
+
+# ---------------------------------------------------------------- AC-19: the role title
+
+AKU_ORG = "Aga Khan University"
+AKU_TITLE = "Manager, Data Infrastructure, AIOps and Cloud Engineering"
+AKU_DATES = "Sep 2022 – Oct 2026"
+# Public and not sensitive (TRD 4.4 step 2): the title as the reference PDF gave it.
+AKU_EARLIER_TITLE = "Manager, Data Infrastructure, AIOps, MLOps and Cloud Engineering"
+
+
+class Element:
+    def __init__(self, tag: str, attrs: dict, parent: "Element | None") -> None:
+        self.tag = tag
+        self.classes = set((attrs.get("class") or "").split())
+        self.parent = parent
+        self.children: list[Element | str] = []
+
+    def elements(self) -> list["Element"]:
+        return [c for c in self.children if isinstance(c, Element)]
+
+    def descendants(self):
+        for c in self.elements():
+            yield c
+            yield from c.descendants()
+
+    def text(self) -> str:
+        parts = [c if isinstance(c, str) else c.text() for c in self.children]
+        return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+class TreeBuilder(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.root = Element("#root", {}, None)
+        self.current = self.root
+
+    def handle_starttag(self, tag, attrs):
+        el = Element(tag, dict(attrs), self.current)
+        self.current.children.append(el)
+        if tag not in VOID:
+            self.current = el
+
+    def handle_startendtag(self, tag, attrs):
+        self.current.children.append(Element(tag, dict(attrs), self.current))
+
+    def handle_endtag(self, tag):
+        node = self.current
+        while node is not None and node.tag != tag:
+            node = node.parent
+        if node is not None and node.parent is not None:
+            self.current = node.parent
+
+    def handle_data(self, data):
+        self.current.children.append(data)
+
+
+def element_tree(html_text: str) -> Element:
+    builder = TreeBuilder()
+    builder.feed(html_text)
+    builder.close()
+    return builder.root
+
+
+def child_field(job: Element, parent_class: str, child_class: str) -> list[str]:
+    """Texts of `.parent_class > .child_class` elements inside `job`."""
+    return [c.text() for p in job.descendants() if parent_class in p.classes
+            for c in p.elements() if child_class in c.classes]
