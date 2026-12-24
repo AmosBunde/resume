@@ -75,12 +75,14 @@ Failure paths:
 - **`pdftotext` or `pdfinfo` is missing** (a local run without poppler-utils). The tests that need
   them fail with a message naming the missing program. They do not skip, so a missing program can
   never look like a pass.
-- **The pinned commit for AC-13 is absent** (a shallow clone, or history rewritten later). That one
-  test is skipped with the reason printed; every other test still runs. The workflow fetches full
+- **The reference commit is absent** (a shallow clone, or history rewritten later). AC-4, AC-13 and
+  the derived-string parts of AC-1, AC-2, AC-5, AC-12, AC-17 and AC-18 are skipped with the reason
+  printed. Every check built on the generic patterns still runs. The workflow fetches full
   history, so the test runs there.
-- **Any criterion fails.** pytest names the criterion and shows what was found by kind and position
-  (for example "email pattern matched at offset N"), not the matched private string, so logs of a
-  public repository never repeat it.
+- **Any criterion fails.** The message names the criterion and gives the kind of thing found and
+  its offset (for example "AC-1: email pattern at offset N in the PDF text"). It never shows the
+  matched text, a value derived from the reference PDF, or the text around the match, so the logs
+  of a public repository never repeat a private string.
 
 ## Flow 4. First delivery of this change
 

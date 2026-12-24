@@ -7,9 +7,11 @@ allows (`ci/check-paths.sh`). No task changes `ci/` or `.github/`.
 
 Add `tests/acceptance/` with a shared helper (repository root, `pdftotext` and `pdfinfo` wrappers
 that fail with a clear message when the program is missing, the normalisation of `03-trd.md`
-section 4.1, the patterns of 4.2 to 4.4, and banned strings assembled from fragments) and tests for
-the privacy criteria on the PDF. Failure messages give the criterion, the kind of match and the
-offset, never the matched text.
+section 4.1, the patterns of 4.2 and 4.3) and tests for the privacy criteria on the PDF. Failure
+messages give the criterion, the kind of match and the offset, never the matched text.
+
+Superseded in part by task 9: the first version of these tests built private strings from
+fragments and listed words from the removed clinical item.
 
 Satisfies: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6.
 
@@ -76,23 +78,46 @@ full clone.
 
 Satisfies: AC-1 to AC-18 (confirmation).
 
+## Task 9. Derive private strings and the removed clinical item at run time `[test]`
+
+Rework the acceptance tests so that no private string, fragment of one, hash of one, or word taken
+from the removed clinical item is written in `tests/acceptance/`:
+
+- add a helper that reads the reference PDF from the pinned commit and derives the address forms
+  and phone forms (`03-trd.md`, section 4.3), and the residual segment, removed part and windows
+  (section 4.4); checks that use them skip when the commit is absent;
+- replace the fragment-built strings in the tests for AC-1, AC-2, AC-5, AC-12, AC-17 and AC-18 with
+  the derived forms;
+- replace the word-list test for AC-4 with the derived test (one residual segment, removed part of
+  at least 16 characters, no 16-character window in the PDF text, the source, the README or the
+  script);
+- make the AC-11 test compare the whole outcome block;
+- make every failure follow section 4.8: `pytest.fail(message, pytrace=False)` with kind and offset
+  only, no derived value in ids, parameters, skip reasons or output.
+
+Then confirm by search that `tests/acceptance/` and `docs/spec/` hold none of the earlier fragments
+or words. This task comes before tasks 3 to 8 in time; it is numbered 9 because it was added after
+them.
+
+Satisfies: AC-1, AC-2, AC-3, AC-4, AC-5, AC-11, AC-12, AC-13, AC-17, AC-18.
+
 ## Coverage
 
 | Criterion | Tasks |
 | --- | --- |
-| AC-1 to AC-5 | 1, 5, 8 |
+| AC-1 to AC-5 | 1, 5, 8, 9 |
 | AC-6 | 1, 5, 8 |
 | AC-7, AC-8 | 2, 5, 6, 8 |
 | AC-9 | 2, 5, 8 |
 | AC-10 | 2, 3, 8 |
-| AC-11 | 2, 5, 8 |
-| AC-12 | 2, 3, 8 |
-| AC-13 | 2, 3, 8 |
+| AC-11 | 2, 5, 8, 9 |
+| AC-12 | 2, 3, 8, 9 |
+| AC-13 | 2, 3, 8, 9 |
 | AC-14 | 2, 5, 8 |
 | AC-15 | 2, 5, 8 |
 | AC-16 | 2, 7, 8 |
-| AC-17 | 2, 7, 8 |
-| AC-18 | 2, 4, 6, 8 |
+| AC-17 | 2, 7, 8, 9 |
+| AC-18 | 2, 4, 6, 8, 9 |
 
 ## Outside this plan
 

@@ -67,9 +67,10 @@ and no check stops the private details from coming back.
 - A3. The private strings to keep out are the ones in the header of the PDF at commit
   `56629ed267f4e5acdc7b8b8c09d280670cef76a1` (the tip of `main` when this change started): one
   personal webmail address and one Kenyan mobile number in international format. This
-  specification names them by kind only. Neither they nor the earlier mechanism sentence are
-  written in full in any file of this repository, including tests, which assemble them from
-  shorter fragments.
+  specification names them by kind only. Neither they, nor the earlier clinical item, nor any
+  part, fragment, word list or hash of them, is written in any file of this repository, tests
+  included. Where a test needs the exact strings it reads them at run time from the PDF at that
+  commit (`03-trd.md`, sections 4.3 and 4.4).
 - A4. The PDF is rendered with `chrome-headless-shell` from the owner's Puppeteer cache, with the
   Lato font installed. The checks in continuous integration need only `pdftotext` and `pdfinfo`
   (poppler-utils), which the workflow installs.
@@ -85,6 +86,11 @@ and no check stops the private details from coming back.
   could remove it from this repository, and that is not part of this change. Whether to do so is
   the owner's decision. AC-13 pins a commit from that history and is skipped if the commit is no
   longer present, so a later rewrite does not break the checks.
+- **This branch's own history.** Two earlier commits on this branch (the first specification
+  commit and the first test commit) listed words taken from the removed clinical item and built the
+  private strings from fragments. Later commits remove both from the tip. Those commits reach
+  `main`'s history unless the pull request is merged by squash. Choosing the merge method is the
+  owner's decision.
 - **Outcome sentence.** Issue #1 quotes the outcome sentence with a closing clause about escalating
   residual risk through clinical governance. The local source has the sentence without that clause
   and joins it to a second clause about a release gate. This change keeps the local source's
@@ -96,25 +102,40 @@ and no check stops the private details from coming back.
 "PDF" means `Amos_Bunde_Resume_ReciprocalResearch_ResearchScientist.pdf` at the repository root.
 "PDF text" means the output of `pdftotext <PDF> -`. "Source" means
 `source/Amos_Bunde_Resume_ReciprocalResearch_ResearchScientist.html` and `source/resume.css`.
-The patterns and the normalisation named here are defined in `03-trd.md`, section 4. Each
-criterion is checked by a pytest test in `tests/acceptance/`.
+The patterns, the normalisation and the values derived at run time are defined in `03-trd.md`,
+section 4. "Reference PDF" means the PDF stored at commit
+`56629ed267f4e5acdc7b8b8c09d280670cef76a1`, read with `git show`. Each criterion is checked by a
+pytest test in `tests/acceptance/`.
 
-- **AC-1. No email address in the PDF text.** The PDF text has no match for the email pattern.
-  Test: run `pdftotext`, search with the pattern, expect no match.
-- **AC-2. No phone number in the PDF text.** The PDF text has no match for either phone pattern
-  (a plus sign followed by a digit; a run of nine or more digits), once every occurrence of the
-  ORCID identifier `0009-0003-3419-5715` has been removed from the text. Test: as AC-1 with the
-  phone patterns, after that removal.
+Two rules hold for every criterion. First, a failure message gives the criterion, the kind of thing
+found and its offset, and never the matched text, a derived value or the text around it (`03-trd.md`,
+section 4.8). Second, a check that needs the reference PDF is skipped, with the reason printed,
+when that commit is not present in the clone; the checks built on the generic patterns always run.
+
+- **AC-1. No email address in the PDF text.** The PDF text has no match for the email pattern. In
+  addition, no derived address form (`03-trd.md`, section 4.3) occurs in the normalised PDF text.
+  Test: run `pdftotext`, search with the pattern; derive the address forms from the reference PDF
+  and search for each.
+- **AC-2. No phone number in the PDF text.** Once every occurrence of the ORCID identifier
+  `0009-0003-3419-5715` has been removed, the PDF text has no match for either phone pattern (a
+  plus sign followed by a digit; a run of nine or more digits). In addition, no derived phone form
+  (`03-trd.md`, section 4.3) occurs in the PDF text with spaces and hyphens removed. Test: as AC-1
+  with the phone patterns and the derived phone forms.
 - **AC-3. No relocation or job-seeking wording in the PDF text.** The lower-cased PDF text does not
-  contain `relocat`, `open to` or `seeking`. Test: substring search on the lower-cased text.
-- **AC-4. No defect-mechanism wording in the PDF text.** The lower-cased PDF text contains none of
-  the mechanism markers listed in `03-trd.md`, section 4.4. Test: substring search.
+  contain `relocat`, `open to` or `seeking`. Test: substring search on the lower-cased text; a
+  failure names the kind ("relocation wording" or "job-seeking wording") and the offset.
+- **AC-4. The removed clinical wording is absent.** The removed clinical item is derived at run
+  time from the reference PDF and the source (`03-trd.md`, section 4.4); no wording from it is
+  written in the repository. Three things hold: (a) the derivation finds exactly one residual
+  segment in the reference PDF's body; (b) the removed part of that segment is at least 16
+  characters long; (c) no 16-character window of the removed part occurs in the normalised PDF text
+  or in the normalised text of either source file, `README.md` or `scripts/build-pdf.sh`. Test:
+  derive, count the segments, slide the window. Skipped when the reference PDF is absent.
 - **AC-5. No private string in the PDF bytes.** The raw bytes of the PDF contain none of the
   following, in ASCII or in UTF-16BE, compared without regard to case: `mailto:`, `tel:`,
-  `relocat`, the local part of the owner's personal email address, the domain label of its
-  provider, the phone number's national digits written without spaces, and each mechanism marker.
-  Test: read the file as bytes and search for each string in both encodings; the address and number
-  fragments are assembled in the test from shorter parts.
+  `relocat`, each derived address form and each derived phone form (`03-trd.md`, section 4.3).
+  Test: read the file as bytes and search for each string in both encodings. The three fixed
+  strings are always checked; the derived forms are checked when the reference PDF is present.
 - **AC-6. The PDF links only to the four header targets.** Every `/URI (...)` action in the PDF
   bytes has a target whose scheme is `https` and whose host is `iam-amos.io`, `linkedin.com`,
   `github.com` or `orcid.org`, and each of the four hosts occurs at least once. Test: extract the targets with a
@@ -133,21 +154,27 @@ criterion is checked by a pytest test in `tests/acceptance/`.
   `https://linkedin.com/in/amos-bunde`, `https://github.com/AmosBunde` and
   `https://orcid.org/0009-0003-3419-5715`. The normalised contact line is a substring of the normalised PDF
   text. Test: parse the header, compare its text and its `href` values, search the PDF text.
-- **AC-11. The clinical work is stated by its outcome.** The normalised PDF text contains the
-  normalised form of "Identified and resolved a critical clinical AI safety defect and strengthened
-  release controls". Test: substring search.
+- **AC-11. The clinical work is stated by its outcome.** Exactly one text block of the source
+  begins "Identified and resolved a critical clinical", and its whole text is "Identified and
+  resolved a critical clinical AI safety defect and strengthened release controls; built a
+  judge-free release gate that caught a silent failure missed across four releases." The
+  normalised form of that block is a substring of the normalised PDF text. Test: collect the
+  blocks, compare, search.
 - **AC-12. The source is clean and self-contained.** Neither source file matches the email pattern
-  or, once every occurrence of the ORCID identifier has been removed, a phone pattern, or contains `relocat`, `open to`, `seeking`, `mailto:`, `tel:` or a mechanism
-  marker (compared in lower case). The HTML has no `<style>` element, no `style` attribute and no
-  `<script>` element; it has exactly one stylesheet link, to `resume.css`; and no element loads a
-  resource over the network (no `src` attribute, and no `<link>` whose `href` begins with `http`).
-  Test: text search on both files and a parse of the HTML.
+  or, once every occurrence of the ORCID identifier has been removed, a phone pattern, or contains
+  `relocat`, `open to`, `seeking`, `mailto:` or `tel:` (compared in lower case). Neither file
+  contains a derived address form or a derived phone form (`03-trd.md`, section 4.3). The HTML has
+  no `<style>` element, no `style` attribute and no `<script>` element; it has exactly one
+  stylesheet link, to `resume.css`; and no element loads a resource over the network (no `src`
+  attribute, and no `<link>` whose `href` begins with `http`). Test: text search on both files and
+  a parse of the HTML. The removed clinical wording is kept out of the source by AC-4.
 - **AC-13. Nothing outside the header was added or reworded.** Every text block of the source that
-  lies outside `<header>`, other than the block that begins "Identified and resolved a critical
-  clinical", is, once normalised, a substring of the normalised text of the PDF stored at commit
-  `56629ed267f4e5acdc7b8b8c09d280670cef76a1`. Test: `git show <commit>:<PDF>` into a temporary
-  file, run `pdftotext`, compare. The test is skipped, with a stated reason, if the commit is not
-  present in the clone.
+  lies outside `<header>`, other than the outcome block of AC-11, is, once normalised, a substring
+  of the normalised body text of the reference PDF (`03-trd.md`, section 4.4). Together with AC-4
+  (a) this means the reference PDF's body and the source's body differ in exactly one place, the
+  clinical item, and AC-11 fixes what stands there now. Test: `git show <commit>:<PDF>` into a
+  temporary file, run `pdftotext`, compare; a failure gives the index of the block in the source
+  and its length, not its text. Skipped when the reference PDF is absent.
 - **AC-14. The PDF holds nothing the source does not.** The multiset of characters of the
   normalised PDF text equals the multiset of characters of the normalised source text blocks joined
   together. Test: compare the two character counts and report any difference. Together with AC-9
@@ -161,12 +188,12 @@ criterion is checked by a pytest test in `tests/acceptance/`.
   targets that begin with `http`, and check each path.
 - **AC-17. The README says how to rebuild, in one line, and is clean.** Exactly one line of
   `README.md` contains `scripts/build-pdf.sh`, and that line also contains `source/`. `README.md`
-  does not match the email pattern or a phone pattern and does not contain `relocat`, `open to` or
-  `seeking`. Test: line and text search.
+  does not match the email pattern or a phone pattern, does not contain `relocat`, `open to` or
+  `seeking`, and contains no derived address form or derived phone form. Test: line and text search.
 - **AC-18. The build script is present and uses the agreed renderer.** `scripts/build-pdf.sh`
   is tracked with the executable bit set (git mode `100755`), and its text contains
   `chrome-headless-shell`, `--headless`, `--no-pdf-header-footer` and `--print-to-pdf`, and names
-  both the source HTML file and the PDF. It does not match the email pattern or a phone pattern.
-  Test: `git ls-files -s` for the mode and a text search. Rendering itself is verified by hand
+  both the source HTML file and the PDF. It does not match the email pattern or a phone pattern and contains no derived
+  address form or derived phone form. Test: `git ls-files -s` for the mode and a text search. Rendering itself is verified by hand
   (see `06-implementation-plan.md`, task 6), because the renderer is not installed in continuous
   integration.

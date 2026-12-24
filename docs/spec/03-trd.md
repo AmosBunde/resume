@@ -5,9 +5,10 @@
 - The PDF's path is fixed: `Amos_Bunde_Resume_ReciprocalResearch_ResearchScientist.pdf` at the
   repository root. External pages link to it.
 - The repository is public. No file in it, at the tip of the branch, may hold the owner's personal
-  email address, the phone number or the earlier mechanism sentence in full. Tests assemble such
-  strings from fragments. Test failure messages report the kind of match and its offset, not the
-  matched text.
+  email address, the phone number or the earlier clinical item, whether whole, in parts, as a list
+  of words taken from it, or as a hash. Tests that need the exact strings derive them at run time
+  from the reference PDF (sections 4.3 and 4.4). Test failure messages report the kind of match
+  and its offset, never the matched text (section 4.8).
 - Commits follow the path rules in `ci/check-paths.sh`: tests only under `tests/acceptance/`,
   specification only under `docs/spec/`, everything else outside the protected folders.
 - No `pyproject.toml` is added. With none present, `ci/test-acceptance.sh` runs
@@ -84,7 +85,9 @@ The existing list item with the link stays. One new line is added:
 
 `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`
 
-### 4.3 Phone patterns
+### 4.3 Phone patterns and derived private strings
+
+Phone patterns:
 
 - A plus sign immediately followed by a digit: `\+\d`.
 - A run of nine or more digits in which neighbouring digits are separated by nothing, one space or
@@ -94,14 +97,61 @@ The header's ORCID identifier, `0009-0003-3419-5715`, is sixteen digits in hyphe
 would match the second pattern. Before either phone pattern is applied, every occurrence of that
 exact string is removed from the text under test. Nothing else is exempt.
 
-The résumé's other legitimate numbers (years, percentages, counts, decimals, year ranges written with an
-en dash) match neither pattern; this was checked against the text of the current content.
+The résumé's other legitimate numbers (years, percentages, counts, decimals, year ranges written
+with an en dash) match neither pattern; this was checked against the text of the current content.
 
-### 4.4 Mechanism markers
+Derived private strings. The exact address and number are never written in the repository. Tests
+obtain them at run time:
 
-Compared in lower case: `dosing`, `duplicated`, `kill switch`, `unit-less`, `blocking`. Each comes
-from the earlier bullet that named the mechanism of the clinical defect; none occurs anywhere else
-in the résumé. Tests build each marker from two fragments.
+1. Reference PDF: `git show 56629ed267f4e5acdc7b8b8c09d280670cef76a1:<PDF path>` written to a
+   temporary file under pytest's `tmp_path`, then `pdftotext <file> -`.
+2. Reference header lines: the lines of that text that come before the first line whose normalised
+   form equals the normalised first text block of the source outside `<header>` (the first section
+   heading). With the current files these are the first 8 lines.
+3. Address: the matches of the email pattern in the header lines. Exactly one distinct match is
+   expected; any other count fails the test with the count only. Derived address forms, all
+   case-folded: the whole address, the part before `@`, and the part after `@`.
+4. Number: with the ORCID identifier removed from the header lines, the matches of
+   `\+?\d(?:[ -]?\d){8,}`. Exactly one distinct match is expected; any other count fails with the
+   count only. Derived phone forms: the match with spaces and hyphens removed, the same without a
+   leading plus sign, and the last nine digits of it.
+5. Where they are searched: derived address forms in case-folded text; derived phone forms in text
+   from which spaces and hyphens have been removed (and from which the ORCID identifier was removed
+   first). For the PDF bytes, see section 4.6.
+
+When the commit is not present, step 1 fails and every check that uses a derived form is skipped
+with the reason "reference commit not present". The generic patterns above and in section 4.2 do
+not depend on it and always run.
+
+### 4.4 The removed clinical item, derived
+
+No wording from the earlier clinical item is written in the repository, and no list of words taken
+from it. The item is found by difference:
+
+1. Reference body: the reference PDF text from the first line after the reference header lines
+   (section 4.3, step 2) to the end, normalised (section 4.1).
+2. Unchanged blocks: every text block of the source outside `<header>`, normalised, except the
+   outcome block (the one block that begins "Identified and resolved a critical clinical").
+3. Coverage: for each unchanged block, mark every occurrence of it in the reference body as
+   covered. Occurrences are found with plain substring search, all of them, overlapping ones
+   included. The order of blocks does not matter; `pdftotext` does not keep the source's order in
+   the two-column skills list, so an in-order walk must not be used.
+4. Residual segments: the maximal runs of characters in the reference body that are not covered.
+   Exactly one is expected. With the current files there is one, 209 characters long.
+5. Removed part: the residual segment with its longest common suffix with the normalised outcome
+   block cut off. The old and the new item end with the same clause, which is public and stays;
+   with the current files the common suffix is 77 characters and the removed part 132.
+6. Windows: every substring of the removed part that is 16 characters long.
+
+AC-4 requires exactly one residual segment, a removed part of at least 16 characters, and no window
+present in the normalised PDF text or in the normalised text of the source files, `README.md` or
+`scripts/build-pdf.sh`. With the current content no window as short as 12 characters occurs, so 16
+leaves a margin against chance matches while still catching any phrase carried over.
+
+Why this is enough: AC-13 shows every other body block is unchanged from the reference, step 4
+shows the reference differs from the source in one place only, AC-11 fixes the exact text now in
+that place, AC-14 shows the PDF holds nothing beyond the source, and the windows show that no
+phrase of the removed part was put back anywhere.
 
 ### 4.5 Text block
 
@@ -118,7 +168,9 @@ A "text line" of the header (AC-10) is the concatenated text of one direct child
 
 The PDF is read as bytes and lower-cased with `bytes.lower()`. Each banned string is lower-cased
 and searched for twice: encoded as ASCII, and encoded as UTF-16BE (the encoding PDF uses for
-non-ASCII metadata strings). Page content streams are compressed and are covered by the text
+non-ASCII metadata strings). The banned strings are the three fixed ones of AC-5 and, when the
+reference PDF is present, the derived address forms and derived phone forms of section 4.3. Page
+content streams are compressed and are covered by the text
 criteria AC-1 to AC-4; the byte search covers the document information dictionary, link targets and
 any other uncompressed object.
 
@@ -127,6 +179,25 @@ any other uncompressed object.
 Targets are the captures of `/URI\s*\(([^)]*)\)` over the bytes, decoded as ASCII. Each is parsed
 with `urllib.parse.urlsplit`; the scheme must be `https` and the host must be one of
 `iam-amos.io`, `linkedin.com`, `github.com`, `orcid.org`.
+
+### 4.8 Failure messages
+
+Every acceptance test reports a failure with a message that holds only: the criterion number, the
+kind of thing found (for example "email pattern", "derived phone form", "window of the removed
+clinical item", "relocation wording"), the name of the file or text searched, and the offset or
+index and length. A message never holds matched text, a derived value, or text from around the
+match.
+
+pytest prints the operands of a failing `assert` and, in tracebacks, source lines and local values.
+To keep derived values out of public logs:
+
+- checks that touch matched text or a derived value compute a plain boolean or a list of offsets
+  first and then call `pytest.fail(message, pytrace=False)`; they do not `assert` on the values
+  themselves;
+- derived values are never used as test ids, parametrisation values, fixture ids or skip reasons;
+- nothing is printed or logged from them, and no temporary file holding the reference PDF or its
+  text is left outside `tmp_path`;
+- subprocess errors are reported by program name and exit status, without the program's output.
 
 ## 5. Dependencies
 
@@ -151,10 +222,11 @@ Tests use the Python standard library and pytest only: `subprocess`, `re`, `unic
 
 ## 7. Security and privacy
 
-- Private strings are never written in full in the repository's files: not in the source, the
-  README, the script, the tests or this specification.
-- Test output never echoes a matched private string. Assertions report the criterion, the kind of
-  pattern and the offset.
+- Private strings are never written in the repository's files, whole or in parts: not in the
+  source, the README, the script, the tests or this specification. The same holds for the earlier
+  clinical item and for any list of words taken from it. Tests derive what they need at run time
+  from the reference PDF, which is already public in history.
+- Test output never shows a matched or derived string (section 4.8).
 - The source loads nothing from the network, so rendering does not contact any host and the PDF
   cannot pick up remote content.
 - The PDF's only link targets are the four in the header (AC-6); no `mailto:` or `tel:` target
