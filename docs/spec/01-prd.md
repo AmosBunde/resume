@@ -91,6 +91,13 @@ and no check stops the private details from coming back.
   private strings from fragments. Later commits remove both from the tip. Those commits reach
   `main`'s history unless the pull request is merged by squash. Choosing the merge method is the
   owner's decision.
+- **The file name and the derived address forms.** The fixed file name shares a prefix with a
+  derived form: the PDF's public name necessarily contains a string that also occurs in the
+  owner's personal address. The name cannot change (external pages link to it) and it must appear
+  in `README.md`, the build script and the source's path, so that string on its own is not treated
+  as private. The checks look for it only where it is immediately followed by `@` or `%40`, which
+  is how it would appear as part of an address (`03-trd.md`, section 4.3). The whole address and
+  the part after `@` are searched for as they are.
 - **Outcome sentence.** Issue #1 quotes the outcome sentence with a closing clause about escalating
   residual risk through clinical governance. The local source has the sentence without that clause
   and joins it to a second clause about a release gate. This change keeps the local source's
@@ -107,10 +114,13 @@ section 4. "Reference PDF" means the PDF stored at commit
 `56629ed267f4e5acdc7b8b8c09d280670cef76a1`, read with `git show`. Each criterion is checked by a
 pytest test in `tests/acceptance/`.
 
-Two rules hold for every criterion. First, a failure message gives the criterion, the kind of thing
-found and its offset, and never the matched text, a derived value or the text around it (`03-trd.md`,
-section 4.8). Second, a check that needs the reference PDF is skipped, with the reason printed,
-when that commit is not present in the clone; the checks built on the generic patterns always run.
+Three rules hold for every criterion. First, a failure message gives the criterion, the kind of
+thing found and its offset, and never the matched text, a derived value or the text around it
+(`03-trd.md`, section 4.8). Second, a check that needs the reference PDF is skipped, with the
+reason printed, when that commit is not present in the clone; the checks built on the generic
+patterns always run. Third, "derived address form" always means the three forms of `03-trd.md`,
+section 4.3: the whole address, the part after `@`, and the part before `@` only where `@` or `%40`
+follows it directly. The part before `@` alone is not a form.
 
 - **AC-1. No email address in the PDF text.** The PDF text has no match for the email pattern. In
   addition, no derived address form (`03-trd.md`, section 4.3) occurs in the normalised PDF text.
@@ -133,7 +143,8 @@ when that commit is not present in the clone; the checks built on the generic pa
   derive, count the segments, slide the window. Skipped when the reference PDF is absent.
 - **AC-5. No private string in the PDF bytes.** The raw bytes of the PDF contain none of the
   following, in ASCII or in UTF-16BE, compared without regard to case: `mailto:`, `tel:`,
-  `relocat`, each derived address form and each derived phone form (`03-trd.md`, section 4.3).
+  `relocat`, each derived address form and each derived phone form (`03-trd.md`, section 4.3; the
+  part before `@` counts only with `@` or `%40` directly after it).
   Test: read the file as bytes and search for each string in both encodings. The three fixed
   strings are always checked; the derived forms are checked when the reference PDF is present.
 - **AC-6. The PDF links only to the four header targets.** Every `/URI (...)` action in the PDF
@@ -163,7 +174,8 @@ when that commit is not present in the clone; the checks built on the generic pa
 - **AC-12. The source is clean and self-contained.** Neither source file matches the email pattern
   or, once every occurrence of the ORCID identifier has been removed, a phone pattern, or contains
   `relocat`, `open to`, `seeking`, `mailto:` or `tel:` (compared in lower case). Neither file
-  contains a derived address form or a derived phone form (`03-trd.md`, section 4.3). The HTML has
+  contains a derived address form or a derived phone form (`03-trd.md`, section 4.3; the part
+  before `@` counts only with `@` or `%40` directly after it). The HTML has
   no `<style>` element, no `style` attribute and no `<script>` element; it has exactly one
   stylesheet link, to `resume.css`; and no element loads a resource over the network (no `src`
   attribute, and no `<link>` whose `href` begins with `http`). Test: text search on both files and
@@ -189,11 +201,15 @@ when that commit is not present in the clone; the checks built on the generic pa
 - **AC-17. The README says how to rebuild, in one line, and is clean.** Exactly one line of
   `README.md` contains `scripts/build-pdf.sh`, and that line also contains `source/`. `README.md`
   does not match the email pattern or a phone pattern, does not contain `relocat`, `open to` or
-  `seeking`, and contains no derived address form or derived phone form. Test: line and text search.
+  `seeking`, and contains no derived address form or derived phone form. The link to the PDF does
+  not conflict with this: the part before `@` counts only with `@` or `%40` directly after it.
+  Test: line and text search.
 - **AC-18. The build script is present and uses the agreed renderer.** `scripts/build-pdf.sh`
   is tracked with the executable bit set (git mode `100755`), and its text contains
   `chrome-headless-shell`, `--headless`, `--no-pdf-header-footer` and `--print-to-pdf`, and names
   both the source HTML file and the PDF. It does not match the email pattern or a phone pattern and contains no derived
-  address form or derived phone form. Test: `git ls-files -s` for the mode and a text search. Rendering itself is verified by hand
+  address form or derived phone form; naming the source file and the PDF does not conflict with
+  this, because the part before `@` counts only with `@` or `%40` directly after it. Test:
+  `git ls-files -s` for the mode and a text search. Rendering itself is verified by hand
   (see `06-implementation-plan.md`, task 6), because the renderer is not installed in continuous
   integration.

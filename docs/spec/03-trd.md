@@ -110,12 +110,19 @@ obtain them at run time:
    heading). With the current files these are the first 8 lines.
 3. Address: the matches of the email pattern in the header lines. Exactly one distinct match is
    expected; any other count fails the test with the count only. Derived address forms, all
-   case-folded: the whole address, the part before `@`, and the part after `@`.
+   case-folded, are three: the whole address; the part after `@`; and the bound local form, which
+   is the part before `@` immediately followed by `@` or by `%40` (the percent-encoded sign,
+   matched without regard to case). The part before `@` on its own is not a form and is never
+   searched for: the fixed file name shares a prefix with a derived form, and that file name must
+   appear in `README.md`, in `scripts/build-pdf.sh`, in the source's path and in this
+   specification. Bound to the sign that follows it, the form still catches the address written
+   plainly or inside a link target, and cannot match the file name.
 4. Number: with the ORCID identifier removed from the header lines, the matches of
    `\+?\d(?:[ -]?\d){8,}`. Exactly one distinct match is expected; any other count fails with the
    count only. Derived phone forms: the match with spaces and hyphens removed, the same without a
    leading plus sign, and the last nine digits of it.
-5. Where they are searched: derived address forms in case-folded text; derived phone forms in text
+5. Where they are searched: derived address forms in case-folded text (the bound local form as
+   two strings, one ending in `@` and one ending in `%40`); derived phone forms in text
    from which spaces and hyphens have been removed (and from which the ORCID identifier was removed
    first). For the PDF bytes, see section 4.6.
 
@@ -169,7 +176,8 @@ A "text line" of the header (AC-10) is the concatenated text of one direct child
 The PDF is read as bytes and lower-cased with `bytes.lower()`. Each banned string is lower-cased
 and searched for twice: encoded as ASCII, and encoded as UTF-16BE (the encoding PDF uses for
 non-ASCII metadata strings). The banned strings are the three fixed ones of AC-5 and, when the
-reference PDF is present, the derived address forms and derived phone forms of section 4.3. Page
+reference PDF is present, the derived address forms and derived phone forms of section 4.3 (the bound local
+form as its two strings, never the part before `@` alone). Page
 content streams are compressed and are covered by the text
 criteria AC-1 to AC-4; the byte search covers the document information dictionary, link targets and
 any other uncompressed object.

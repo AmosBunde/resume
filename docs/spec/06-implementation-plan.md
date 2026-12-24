@@ -101,23 +101,34 @@ them.
 
 Satisfies: AC-1, AC-2, AC-3, AC-4, AC-5, AC-11, AC-12, AC-13, AC-17, AC-18.
 
+## Task 10. Bind the local part of the address to the sign that follows it `[test]`
+
+In the derivation helper, replace the form "the part before `@`" with the bound local form of
+`03-trd.md`, section 4.3: two strings, the part followed by `@` and the part followed by `%40`,
+matched without regard to case. Use it wherever derived address forms are searched (PDF text, PDF
+bytes in both encodings, source files, README, build script). The whole address and the part after
+`@` stay as they are. Without this the tests for AC-12, AC-17 and AC-18 contradict AC-16 and AC-18,
+because the fixed file name shares a prefix with a derived form.
+
+Satisfies: AC-1, AC-5, AC-12, AC-17, AC-18.
+
 ## Coverage
 
 | Criterion | Tasks |
 | --- | --- |
-| AC-1 to AC-5 | 1, 5, 8, 9 |
+| AC-1 to AC-5 | 1, 5, 8, 9, 10 (AC-1 and AC-5) |
 | AC-6 | 1, 5, 8 |
 | AC-7, AC-8 | 2, 5, 6, 8 |
 | AC-9 | 2, 5, 8 |
 | AC-10 | 2, 3, 8 |
 | AC-11 | 2, 5, 8, 9 |
-| AC-12 | 2, 3, 8, 9 |
+| AC-12 | 2, 3, 8, 9, 10 |
 | AC-13 | 2, 3, 8, 9 |
 | AC-14 | 2, 5, 8 |
 | AC-15 | 2, 5, 8 |
 | AC-16 | 2, 7, 8 |
-| AC-17 | 2, 7, 8, 9 |
-| AC-18 | 2, 4, 6, 8, 9 |
+| AC-17 | 2, 7, 8, 9, 10 |
+| AC-18 | 2, 4, 6, 8, 9, 10 |
 
 ## Outside this plan
 
