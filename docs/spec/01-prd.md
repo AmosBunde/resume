@@ -61,8 +61,9 @@ and no check stops the private details from coming back.
 
 ## Assumptions
 
-- A1. The owner's local source for this résumé is the authority for every fact outside the header.
-  It already carries the outcome-level clinical bullet.
+- A1. The owner's local source for this résumé is the authority for every fact outside the header,
+  with one exception: the Aga Khan University role title follows the employer's records (A7). The
+  local source already carries the outcome-level clinical bullet.
 - A7. The owner confirmed on 2026-12-24 that the employer's records give the Aga Khan University
   role as "Manager, Data Infrastructure, AIOps and Cloud Engineering", from September 2022 to October
   2026. The local source and the reference PDF give the title with one more term in the list
@@ -112,7 +113,11 @@ and no check stops the private details from coming back.
   source is the owner's to update.
 - **Minor review findings left as they are.** A review of this change at commit `d6df316` approved
   it with minor findings. Two are taken up here (the build script's "no renderer found" message,
-  AC-18; the branch-history point is already recorded above). The rest stay as known limits:
+  AC-18; the branch-history point is already recorded above). A second review, at commit
+  `a857c80`, approved it with four minor findings: the build script read `HOME` before it looked
+  at `CHROME_HEADLESS_SHELL` (fixed in `ac3c430`; see `03-trd.md`, section 3.3); three wording
+  leftovers in this specification (corrected); and the AC-18 test, recorded below. The rest stay as
+  known limits:
   - the build script's "`pdfinfo` not installed" path (warn and continue) has no test;
   - the byte search also reads a `qpdf` expansion when `qpdf` happens to be installed, which is not
     a listed dependency, so AC-5 and AC-6 can search a larger text on some machines than in the
@@ -125,8 +130,13 @@ and no check stops the private details from coming back.
     commit of this branch is the one that adds those files, and the workflow does not run on a
     direct push to `main`;
   - the workflow's actions are referenced by tag and pytest is not pinned to a version;
-  - the page break falls between the sub-heading "Leadership and platform" and its bullets, as it
-    did in the reference PDF; fixing it needs a CSS rule this change does not allow.
+  - the page break falls between the sub-heading "Model evaluation and investigation" and its
+    bullets, as it did in the reference PDF; fixing it needs a CSS rule on `.sub` that this change
+    does not allow;
+  - the AC-18 test for case (b) asserts only the prefix
+    `<HOME>/.cache/puppeteer/chrome-headless-shell`, as AC-18 is written, while `03-trd.md`,
+    section 3.3, requires the whole lookup pattern; an edit that printed only the cache directory
+    would pass the test without meeting the TRD. The script prints the whole pattern today.
 - **Outcome sentence.** Issue #1 quotes the outcome sentence with a closing clause about escalating
   residual risk through clinical governance. The local source has the sentence without that clause
   and joins it to a second clause about a release gate. This change keeps the local source's

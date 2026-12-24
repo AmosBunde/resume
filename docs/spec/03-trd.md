@@ -68,6 +68,10 @@
   expanded, that is
   `$HOME/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell`
   with `$HOME` replaced by its value. The paths are printed as they are, one per line.
+- `HOME` is read only when `CHROME_HEADLESS_SHELL` is unset or empty, so a named renderer works in an
+  environment without `HOME`. When the cache is searched and `HOME` is unset, it counts as empty
+  (`${HOME:-}`) and the lookup finds nothing, so the "not found" message above is printed rather
+  than a shell error.
 - Exit status: 0 on success; 1 when the renderer is not found, the render fails, the output is
   empty, or the page check fails. On any failure the existing PDF is left as it was.
 - Output on success: one line with the PDF's path, page count and page size.
@@ -168,10 +172,12 @@ present in the normalised PDF text or in the normalised text of the source files
 `scripts/build-pdf.sh`. With the current content no window as short as 12 characters occurs, so 16
 leaves a margin against chance matches while still catching any phrase carried over.
 
-Why this is enough: AC-13 shows every other body block is unchanged from the reference, step 4
-shows the reference differs from the source in one place only, AC-11 fixes the exact text now in
-that place, AC-14 shows the PDF holds nothing beyond the source, and the windows show that no
-phrase of the removed part was put back anywhere.
+Why this is enough: AC-13 shows every other body block is unchanged from the reference and that
+the reference differs from the source in exactly two places, the clinical item and the role title;
+step 4, with the earlier title in the set (step 2), leaves the clinical item as the one uncovered
+place; AC-11 fixes the exact text now in that place and AC-19 the title in the other; AC-14 shows
+the PDF holds nothing beyond the source; and the windows show that no phrase of the removed part
+was put back anywhere.
 
 ### 4.5 Text block
 
