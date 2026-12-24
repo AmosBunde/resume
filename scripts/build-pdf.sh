@@ -13,11 +13,11 @@ if [ ! -f "$html" ]; then
   exit 1
 fi
 
-pattern="$HOME/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell"
 if [ -n "${CHROME_HEADLESS_SHELL:-}" ]; then
   renderer="$CHROME_HEADLESS_SHELL"
   looked="$CHROME_HEADLESS_SHELL"
 else
+  pattern="${HOME:-}/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell"
   renderer="$(compgen -G "$pattern" | sort -V | tail -n 1 || true)"
   looked="$pattern"
 fi
