@@ -13,12 +13,21 @@ if [ ! -f "$html" ]; then
   exit 1
 fi
 
-renderer="${CHROME_HEADLESS_SHELL:-}"
-if [ -z "$renderer" ]; then
-  renderer="$(compgen -G "$HOME/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell" | sort -V | tail -n 1 || true)"
+pattern="$HOME/.cache/puppeteer/chrome-headless-shell/*/chrome-headless-shell-linux64/chrome-headless-shell"
+if [ -n "${CHROME_HEADLESS_SHELL:-}" ]; then
+  renderer="$CHROME_HEADLESS_SHELL"
+  looked="$CHROME_HEADLESS_SHELL"
+else
+  renderer="$(compgen -G "$pattern" | sort -V | tail -n 1 || true)"
+  looked="$pattern"
 fi
-if [ -z "$renderer" ] || [ ! -x "$renderer" ]; then
-  echo "error: chrome-headless-shell not found; set CHROME_HEADLESS_SHELL to its path" >&2
+if [ -z "$renderer" ] || [ ! -f "$renderer" ] || [ ! -x "$renderer" ]; then
+  {
+    echo "error: chrome-headless-shell not found. Looked at:"
+    printf '%s\n' "$looked"
+    echo "Set CHROME_HEADLESS_SHELL to the renderer's path, for example:"
+    echo "  CHROME_HEADLESS_SHELL=/path/to/chrome-headless-shell scripts/build-pdf.sh"
+  } >&2
   exit 1
 fi
 
